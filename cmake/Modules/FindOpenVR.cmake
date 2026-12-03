@@ -10,7 +10,11 @@ if (CMAKE_SYSTEM_NAME MATCHES "Darwin")
     set(OpenVR_PLATFORM osx32)
 elseif (CMAKE_SYSTEM_NAME MATCHES "Linux")
     set(_openvr_platform_base linux)
-    set(OpenVR_PLATFORM "${_openvr_platform_base}${_openvr_bitness}")
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)")
+        set(OpenVR_PLATFORM "${_openvr_platform_base}arm64")
+    else ()
+        set(OpenVR_PLATFORM "${_openvr_platform_base}${_openvr_bitness}")
+    endif ()
 elseif (WIN32)
     set(_openvr_platform_base win)
     set(OpenVR_PLATFORM "${_openvr_platform_base}${_openvr_bitness}")
@@ -20,8 +24,10 @@ find_path(OpenVR_INCLUDE_DIR
     NAMES
         openvr.h
         openvr_driver.h
+    HINTS ${OpenVR_ROOT}
     PATH_SUFFIXES
-        headers)
+        headers
+    NO_CMAKE_FIND_ROOT_PATH)
 mark_as_advanced(OpenVR_INCLUDE_DIR)
 
 set(_openvr_lib_name "")
@@ -35,19 +41,30 @@ endif()
 
 find_library(OpenVR_LIBRARY
     NAMES ${_openvr_lib_name}
-    PATHS ${OpenVR_ROOT}
-    PATH_SUFFIXES "lib/${OpenVR_PLATFORM}")
+    HINTS ${OpenVR_ROOT}
+    PATH_SUFFIXES "lib/${OpenVR_PLATFORM}"
+    NO_CMAKE_FIND_ROOT_PATH)
 mark_as_advanced(OpenVR_LIBRARY)
 
 if (WIN32)
-    find_file(OpenVR_BINARY
-        NAMES openvr_api.dll
-        PATHS ${OpenVR_ROOT}
-        PATH_SUFFIXES "bin/${OpenVR_PLATFORM}")
-    mark_as_advanced(OpenVR_BINARY)
-else()
+    set(_openvr_binary_name openvr_api.dll)
+elseif (CMAKE_SYSTEM_NAME MATCHES "Darwin")
+    set(_openvr_binary_name libopenvr_api.dylib)
+else ()
+    set(_openvr_binary_name libopenvr_api.so)
+endif ()
+
+find_file(OpenVR_BINARY
+    NAMES ${_openvr_binary_name}
+    HINTS ${OpenVR_ROOT}
+    PATH_SUFFIXES "bin/${OpenVR_PLATFORM}"
+    NO_DEFAULT_PATH
+    NO_CMAKE_FIND_ROOT_PATH)
+mark_as_advanced(OpenVR_BINARY)
+
+if (NOT OpenVR_BINARY AND NOT WIN32)
     set(OpenVR_BINARY ${OpenVR_LIBRARY})
-endif()
+endif ()
 
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(OpenVR
@@ -94,3 +111,4 @@ endif ()
 unset(_openvr_bitness)
 unset(_openvr_platform_base)
 unset(_openvr_lib_name)
+unset(_openvr_binary_name)
