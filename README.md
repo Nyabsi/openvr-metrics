@@ -79,6 +79,12 @@ cmake -B build && cmake --build build
 
 And now you can find the built results from the `bin/` folder on the project root
 
+If you want to cross-compile, pass one of the toolchain files from `cmake/toolchains/` with `-DCMAKE_TOOLCHAIN_FILE`:
+
+```sh
+cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/<toolchain>.cmake && cmake --build build
+```
+
 ## License
 
 This project is licensed under `Source First License 1.1` which can be found from the root of this project named `LICENSE.md`
