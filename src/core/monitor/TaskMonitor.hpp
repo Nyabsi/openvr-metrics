@@ -1,7 +1,7 @@
 #pragma once
 
 #ifndef __linux
-#include <Windows.h>
+#include <windows.h>
 #include <dxgi1_6.h>
 #include <pdh.h>
 #endif

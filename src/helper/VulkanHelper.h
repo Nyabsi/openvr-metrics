@@ -7,7 +7,7 @@
 #include <openvr.h>
 
 #ifdef _WIN32
-#include <Windows.h> // MessageBoxA
+#include <windows.h> // MessageBoxA
 #endif
 
 #include <config.hpp>

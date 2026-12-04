@@ -1,9 +1,9 @@
 #include "TaskMonitor.hpp"
 
-#include <Windows.h>
+#include <windows.h>
 #include <pdh.h>
 #include <stdexcept>
-#include <PdhMsg.h>
+#include <pdhmsg.h>
 #include <sstream>
 #include <vector>
 #include <dxgi1_6.h>
