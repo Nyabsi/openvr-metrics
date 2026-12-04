@@ -11,8 +11,10 @@
 
 #include <config.hpp>
 
+#ifdef _MSC_VER
 #pragma comment(lib, "pdh.lib")
 #pragma comment(lib, "dxgi.lib")
+#endif
 
 TaskMonitor::TaskMonitor()
 {
@@ -191,7 +193,7 @@ auto TaskMonitor::mapProcessesToPid(PDH_HCOUNTER counter) -> void
     DWORD itemCount = 0;
 
     result = PdhGetFormattedCounterArrayA(counter, PDH_FMT_LARGE, &bufferSize, &itemCount, nullptr);
-    if (result != PDH_MORE_DATA)
+    if (result != static_cast<PDH_STATUS>(PDH_MORE_DATA))
         throw std::runtime_error("Failed to get formatted counter array size (Dedicated Usage) through PdhGetFormattedCounterArrayA");
 
     std::vector<std::byte> buffer(bufferSize);
@@ -272,6 +274,9 @@ auto TaskMonitor::calculateGpuMetricFromCounter(PDH_HCOUNTER counter, GpuMetric_
         case GpuMetric_Engine_Utilization:
             eng.utilization_percentage = static_cast<float>(value);
             break;
+
+        default:
+            break;
         }
     };
 
@@ -279,7 +284,7 @@ auto TaskMonitor::calculateGpuMetricFromCounter(PDH_HCOUNTER counter, GpuMetric_
     DWORD itemCount = 0;
 
     result = PdhGetFormattedCounterArrayA(counter, PDH_FMT_LARGE, &bufferSize, &itemCount, nullptr);
-    if (result != PDH_MORE_DATA)
+    if (result != static_cast<PDH_STATUS>(PDH_MORE_DATA))
         throw std::runtime_error("Failed to get formatted counter array size (Dedicated Usage) through PdhGetFormattedCounterArrayA");
 
     std::vector<std::byte> buffer(bufferSize);
@@ -301,7 +306,7 @@ auto TaskMonitor::calculateCpuMetricFromCounter(PDH_HCOUNTER counter, CpuMetric_
     DWORD itemCount = 0;
 
     result = PdhGetFormattedCounterArrayA(counter, PDH_FMT_DOUBLE | PDH_FMT_NOCAP100, &bufferSize, &itemCount, nullptr);
-    if (result != PDH_MORE_DATA)
+    if (result != static_cast<PDH_STATUS>(PDH_MORE_DATA))
         throw std::runtime_error("Failed to get formatted counter array size (Dedicated Usage) through PdhGetFormattedCounterArrayA");
 
     std::vector<std::byte> buffer(bufferSize);
@@ -323,6 +328,8 @@ auto TaskMonitor::calculateCpuMetricFromCounter(PDH_HCOUNTER counter, CpuMetric_
                 case CpuMetric_Total_Time:
                     process_list_[pid].cpu.total_cpu_usage = items[i].FmtValue.doubleValue;
                     break;
+                default:
+                    break;
                 }
             }
         }
@@ -337,7 +344,7 @@ auto TaskMonitor::calculateMemoryMetricFromCounter(PDH_HCOUNTER counter) -> void
     DWORD itemCount = 0;
 
     result = PdhGetFormattedCounterArrayA(counter, PDH_FMT_DOUBLE | PDH_FMT_NOCAP100, &bufferSize, &itemCount, nullptr);
-    if (result != PDH_MORE_DATA)
+    if (result != static_cast<PDH_STATUS>(PDH_MORE_DATA))
         throw std::runtime_error("Failed to get formatted counter array size (Working Set) through PdhGetFormattedCounterArrayA");
 
     std::vector<std::byte> buffer(bufferSize);
