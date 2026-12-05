@@ -43,6 +43,7 @@ struct Vulkan_Surface
 
     VkQueue queue;
     uint32_t frame_index;
+    uint32_t failed_submits;
 
 
     VkCommandPool command_pools[ImageCount];

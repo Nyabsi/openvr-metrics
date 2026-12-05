@@ -3,6 +3,7 @@
 #include <ranges>
 
 #include <helper/VulkanHelper.h>
+#include <helper/ErrorHelper.h>
 
 #include <imgui.h>
 #include <backends/imgui_impl_vulkan.h>
@@ -533,9 +534,17 @@ auto VulkanRenderer::RenderSurface(ImDrawData* draw_data, Overlay* overlay) cons
 
     try {
         overlay->SetTexture(vrTexture);
+        overlay->Surface()->failed_submits = 0;
     }
     catch (std::exception& ex) {
         printf("Failed to set overlay texture\n%s\n\n", ex.what());
+
+        // A few failed frames are normal while SteamVR starts or shuts down, only report it when it keeps failing.
+        static bool reported = false;
+        if (++overlay->Surface()->failed_submits == 100 && !reported) {
+            reported = true;
+            ErrorHelper::Show(std::format("The overlay can not be displayed, SteamVR keeps rejecting its texture.\nReason: {}", ex.what()));
+        }
         return;
     }
 
