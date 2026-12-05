@@ -32,6 +32,8 @@
 #include <helper/VulkanHelper.h>
 #include <helper/ErrorHelper.h>
 
+#include <core/crash/CrashHandler.hpp>
+
 #include <overlay/controller/ControllerOverlay.h>
 #include <overlay/dashboard/DashboardOverlay.h>
 
@@ -44,6 +46,7 @@ extern "C" {
 }
 #endif
 
+std::unique_ptr<CrashHandler> g_crashHandler;
 std::unique_ptr<VulkanRenderer> g_vulkanRenderer;
 
 std::unique_ptr<ControllerOverlay> g_processInformation;
@@ -71,6 +74,9 @@ int main(
     [[maybe_unused]] int argc, 
     [[maybe_unused]] char** argv
 ) try {
+    g_crashHandler = std::make_unique<CrashHandler>();
+    g_crashHandler->Initialize();
+
 #ifdef _WIN32
     ShowWindow(GetConsoleWindow(), SW_HIDE);
 #endif
@@ -189,6 +195,7 @@ int main(
     g_vulkanRenderer->DestroySurface(g_ProcessList->Surface());
 
     g_vulkanRenderer->Destroy();
+    g_crashHandler->Destroy();
 
     SDL_Quit();
 

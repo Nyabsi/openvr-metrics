@@ -50,12 +50,14 @@ set(SOURCES
 
 if (WIN32)
     list(APPEND SOURCES
+        "src/core/crash/CrashHandler_Win32.cpp"
         "src/core/monitor/TaskMonitor_Win32.cpp"
     )
 endif()
 
 if (UNIX)
     list(APPEND SOURCES
+        "src/core/crash/CrashHandler_Linux.cpp"
         "src/core/monitor/TaskMonitor_Linux.cpp"
     )
 endif()
