@@ -96,7 +96,7 @@ auto DashboardOverlay::Render()-> bool
     if (ImGui::BeginTable("process_list", 9, flags))
     {
         ImGui::TableSetupColumn("PID");
-        ImGui::TableSetupColumn("Name");
+        ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_DefaultSort);
         ImGui::TableSetupColumn("CPU %");
         ImGui::TableSetupColumn("GPU %");
         ImGui::TableSetupColumn("Video %");
@@ -131,50 +131,36 @@ auto DashboardOverlay::Render()-> bool
             {
                 const auto& s = sort_specs->Specs[0];
 
+                auto compare = [](const auto& a, const auto& b) -> int {
+                    return (a > b) - (a < b);
+                };
+
                 std::sort(g_cached_rows.begin(), g_cached_rows.end(),
                     [&](const CachedProcessRow& a,
                         const CachedProcessRow& b)
                     {
+                        int name_order = SDL_strcasecmp(a.info.process_name.c_str(), b.info.process_name.c_str());
+                        int order = 0;
+
                         switch (s.ColumnIndex)
                         {
-                        case 0: return s.SortDirection == ImGuiSortDirection_Ascending
-                            ? a.pid < b.pid : a.pid > b.pid;
-
-                        case 1: return s.SortDirection == ImGuiSortDirection_Ascending
-                            ? a.info.process_name < b.info.process_name
-                            : a.info.process_name > b.info.process_name;
-
-                        case 2: return s.SortDirection == ImGuiSortDirection_Ascending
-                            ? a.info.cpu.total_cpu_usage < b.info.cpu.total_cpu_usage
-                            : a.info.cpu.total_cpu_usage > b.info.cpu.total_cpu_usage;
-
-                        case 3: return s.SortDirection == ImGuiSortDirection_Ascending
-                            ? gpuPercentage(a.gpu) < gpuPercentage(b.gpu)
-                            : gpuPercentage(a.gpu) > gpuPercentage(b.gpu);
-
-                        case 4: return s.SortDirection == ImGuiSortDirection_Ascending
-                            ? gpuVideoPercentage(a.gpu) < gpuVideoPercentage(b.gpu)
-                            : gpuVideoPercentage(a.gpu) > gpuVideoPercentage(b.gpu);
-
-                        case 5: return s.SortDirection == ImGuiSortDirection_Ascending
-                            ? a.gpu.memory.dedicated_vram_usage <
-                            b.gpu.memory.dedicated_vram_usage
-                            : a.gpu.memory.dedicated_vram_usage >
-                            b.gpu.memory.dedicated_vram_usage;
-
-                        case 6: return s.SortDirection == ImGuiSortDirection_Ascending
-                            ? a.gpu.memory.shared_vram_usage <
-                            b.gpu.memory.shared_vram_usage
-                            : a.gpu.memory.shared_vram_usage >
-                            b.gpu.memory.shared_vram_usage;
-
-                        case 7: return s.SortDirection == ImGuiSortDirection_Ascending
-                            ? a.info.memory_usage <
-                            b.info.memory_usage
-                            : a.info.memory_usage >
-                            b.info.memory_usage;
+                        case 0: order = compare(a.pid, b.pid); break;
+                        case 1: order = name_order; break;
+                        case 2: order = compare(a.info.cpu.total_cpu_usage, b.info.cpu.total_cpu_usage); break;
+                        case 3: order = compare(gpuPercentage(a.gpu), gpuPercentage(b.gpu)); break;
+                        case 4: order = compare(gpuVideoPercentage(a.gpu), gpuVideoPercentage(b.gpu)); break;
+                        case 5: order = compare(a.gpu.memory.dedicated_vram_usage, b.gpu.memory.dedicated_vram_usage); break;
+                        case 6: order = compare(a.gpu.memory.shared_vram_usage, b.gpu.memory.shared_vram_usage); break;
+                        case 7: order = compare(a.info.memory_usage, b.info.memory_usage); break;
                         }
-                        return false;
+
+                        if (order != 0)
+                            return s.SortDirection == ImGuiSortDirection_Ascending ? order < 0 : order > 0;
+
+                        if (name_order != 0)
+                            return name_order < 0;
+
+                        return a.pid < b.pid;
                     });
             }
 
