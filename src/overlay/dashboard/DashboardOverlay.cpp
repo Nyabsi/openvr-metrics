@@ -104,8 +104,13 @@ auto DashboardOverlay::Render()-> bool
         ImGui::TableSetupColumn("CPU %");
         ImGui::TableSetupColumn("GPU %");
         ImGui::TableSetupColumn("Video %");
+#ifdef __aarch64__
+        ImGui::TableSetupColumn("D-VRAM", ImGuiTableColumnFlags_Disabled);
+        ImGui::TableSetupColumn("VRAM");
+#else
         ImGui::TableSetupColumn("D-VRAM");
         ImGui::TableSetupColumn("S-VRAM");
+#endif
         ImGui::TableSetupColumn("RAM");
         ImGui::TableSetupColumn("Actions");
         ImGui::TableHeadersRow();

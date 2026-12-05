@@ -365,6 +365,7 @@ auto ControllerOverlay::Render() -> bool
                 ImGui::TableSetColumnIndex(1);
                 ImGui::Text("%.1f %%", gpuPercentage(gpu_info_));
 
+#ifndef __aarch64__
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
                 ImGui::Text("D-VRAM");
@@ -376,10 +377,15 @@ auto ControllerOverlay::Render() -> bool
                     ? (gpu_info_.memory.dedicated_vram_usage * 100.0f) / gpu_info_.memory.dedicated_available
                     : 0.0f
                 );
+#endif
 
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
+#ifdef __aarch64__
+                ImGui::Text("VRAM");
+#else
                 ImGui::Text("S-VRAM");
+#endif
                 ImGui::TableSetColumnIndex(1);
                 ImGui::Text(
                     "%.0f MB (%.1f%%)",
