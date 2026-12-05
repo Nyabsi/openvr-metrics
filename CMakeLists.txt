@@ -59,7 +59,21 @@ if (UNIX)
     list(APPEND SOURCES
         "src/core/crash/CrashHandler_Linux.cpp"
         "src/core/monitor/TaskMonitor_Linux.cpp"
+        "src/core/monitor/gpu/GpuMonitor.cpp"
+        "src/core/monitor/gpu/DrmGpuMonitor.cpp"
     )
+
+    # ARM64 builds are made for the Steam Frame, which has an Adreno GPU.
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)")
+        list(APPEND SOURCES
+            "src/core/monitor/gpu/AdrenoGpuMonitor.cpp"
+        )
+    else()
+        list(APPEND SOURCES
+            "src/core/monitor/gpu/AmdGpuMonitor.cpp"
+            "src/core/monitor/gpu/NvidiaGpuMonitor.cpp"
+        )
+    endif()
 endif()
 
 add_executable(metrics_overlay ${SOURCES})
@@ -91,6 +105,11 @@ target_link_libraries(metrics_overlay
 
 if (WIN32)
     target_link_libraries(metrics_overlay PRIVATE pdh dxgi)
+endif()
+
+if (UNIX)
+    target_include_directories(metrics_overlay SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/3rdparty/NVML)
+    target_link_libraries(metrics_overlay PRIVATE ${CMAKE_DL_LIBS})
 endif()
 
 if (MINGW)

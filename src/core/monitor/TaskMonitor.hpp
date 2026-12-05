@@ -13,6 +13,13 @@
 #include <filesystem>
 #include <chrono>
 
+#ifdef __linux
+#include <memory>
+#include <vector>
+
+#include <core/monitor/gpu/GpuMonitor.hpp>
+#endif
+
 struct GpuEngine {
     uint32_t engine_index;
 	std::string engine_type;
@@ -63,7 +70,6 @@ enum CpuMetric_Type : uint8_t {
     CpuMetric_Total_Time = 3,
 };
 
-#ifndef __linux
 inline auto getCurrentlyUsedGpu = [](const ProcessInfo& info) -> GpuInfo 
 {
     auto gpuIt = std::ranges::find_if(info.gpus, [](auto& gpuEntry) {
@@ -108,7 +114,6 @@ inline auto gpuVideoPercentage = [](const GpuInfo& gpu) -> float
     }
     return 0.0f;
 };
-#endif
 
 class TaskMonitor {
 public:
@@ -149,5 +154,6 @@ private:
     long last_total_jiffies_;
     std::unordered_map<uint32_t, long> last_process_jiffies_;
     std::chrono::time_point<std::chrono::steady_clock> last_update_time_;
+    std::vector<std::unique_ptr<GpuMonitor>> gpu_monitors_;
 #endif
 };

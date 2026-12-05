@@ -30,9 +30,9 @@ Gain detailed insight into how individual applications impact system performance
 
 Track system resource usage on a per-application basis:
 
-* CPU and GPU utilization[^1]
-* Dedicated and shared VRAM usage[^1]
-* Video encoding utilization[^1]
+* CPU and GPU utilization
+* Dedicated and shared VRAM usage
+* Video encoding utilization
 
 #### Process List
 
@@ -54,11 +54,10 @@ Modify SteamVR resolution directly from within OpenVR Metrics.
 
 #### Display Color Adjustment
 
-* Apply color filters and brightness controls universally across supported devices[^2]
+* Apply color filters and brightness controls universally across supported devices[^1]
 
 
-[^1]: *GPU related metrics monitoring is only supported on Windows as of right now*
-[^2]: *The following features are only available on SteamVR devices with native display connections (e.g., HDMI or DisplayPort)*
+[^1]: *The following features are only available on SteamVR devices with native display connections (e.g., HDMI or DisplayPort)*
 
 ## Building
 

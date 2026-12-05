@@ -10,6 +10,12 @@
 #include <filesystem>
 #include <chrono>
 
+#ifdef __aarch64__
+#include <core/monitor/gpu/AdrenoGpuMonitor.hpp>
+#else
+#include <core/monitor/gpu/AmdGpuMonitor.hpp>
+#include <core/monitor/gpu/NvidiaGpuMonitor.hpp>
+#endif
 
 TaskMonitor::TaskMonitor()
 {
@@ -19,15 +25,32 @@ TaskMonitor::TaskMonitor()
     last_total_jiffies_ = 0.0;
     last_process_jiffies_.clear();
     last_update_time_ = {};
+    gpu_monitors_.clear();
 }
 
 auto TaskMonitor::Initialize() -> void
 {
+#ifdef __aarch64__
+    gpu_monitors_.push_back(std::make_unique<AdrenoGpuMonitor>());
+#else
+    gpu_monitors_.push_back(std::make_unique<AmdGpuMonitor>());
+    gpu_monitors_.push_back(std::make_unique<NvidiaGpuMonitor>());
+#endif
+
+    std::erase_if(gpu_monitors_, [](const auto& gpu_monitor) {
+        return !gpu_monitor->Initialize();
+    });
+
     Update();
 }
 
 auto TaskMonitor::Destroy() -> void
 {
+    for (auto& gpu_monitor : gpu_monitors_) {
+        gpu_monitor->Destroy();
+    }
+
+    gpu_monitors_.clear();
     process_list_.clear();
     process_map_.clear();
 }
@@ -120,6 +143,10 @@ auto TaskMonitor::Update() -> void
         info.cpu.total_cpu_usage = (first || delta_total <= 0) ? 0.0 : 100.0 * static_cast<double>(delta_proc) / delta_total;
         info.cpu.user_cpu_usage = 0.0;
         info.cpu.kernel_cpu_usage = 0.0;
+    }
+
+    for (auto& gpu_monitor : gpu_monitors_) {
+        gpu_monitor->Update(process_list_);
     }
 
     last_total_jiffies_ = total_jiffies;

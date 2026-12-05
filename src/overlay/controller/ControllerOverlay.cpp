@@ -152,9 +152,7 @@ auto ControllerOverlay::Render() -> bool
             }
 
 			process_info_ = task_monitor_.GetProcessInfoByPid(pid);
-#ifndef __linux
             gpu_info_ = getCurrentlyUsedGpu(process_info_);
-#endif
             ImGui::Text("Current Application: %s (%d)", process_info_.process_name.c_str(), pid);
         }
         else {
@@ -358,7 +356,7 @@ auto ControllerOverlay::Render() -> bool
 
             if (ImGui::BeginTable("##metrics_extra3", 2, ImGuiTableFlags_SizingStretchProp)) {
                 ImGui::Indent(10.0f);
-#ifndef __linux
+
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
                 ImGui::Text("GPU");
@@ -388,7 +386,7 @@ auto ControllerOverlay::Render() -> bool
                     ? (gpu_info_.memory.shared_vram_usage * 100.0f) / gpu_info_.memory.shared_available
                     : 0.0f
                 );
-#endif
+
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
                 ImGui::Text("RAM");
