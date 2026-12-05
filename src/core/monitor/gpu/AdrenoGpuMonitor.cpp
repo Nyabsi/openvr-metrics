@@ -1,5 +1,6 @@
 #include "AdrenoGpuMonitor.hpp"
 
+#include <algorithm>
 #include <fstream>
 #include <limits>
 
@@ -37,9 +38,15 @@ auto AdrenoGpuMonitor::EngineType(const std::string& engine) const -> std::strin
 
 auto AdrenoGpuMonitor::UpdateMemory(const DrmClient& client, [[maybe_unused]] const DrmDevice& device, VRAMInfo& memory) const -> void
 {
-    auto resident = client.values.find("drm-resident-memory");
-    if (resident != client.values.end())
-        memory.shared_vram_usage += static_cast<size_t>(resident->second);
+    auto value = [&](const std::string& key) -> size_t {
+        auto it = client.values.find(key);
+        return it != client.values.end() ? static_cast<size_t>(it->second) : 0;
+    };
 
+    // purgeable buffers are only kept around by the driver for reuse.
+    size_t resident = value("drm-resident-memory");
+    size_t purgeable = value("drm-purgeable-memory");
+
+    memory.shared_vram_usage += resident - std::min(purgeable, resident);
     memory.shared_available = system_memory_;
 }
