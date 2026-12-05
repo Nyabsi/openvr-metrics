@@ -17,6 +17,8 @@
 #include <core/monitor/gpu/NvidiaGpuMonitor.hpp>
 #endif
 
+#define PF_KTHREAD 0x00200000
+
 TaskMonitor::TaskMonitor()
 {
     process_list_.clear();
@@ -100,6 +102,9 @@ auto TaskMonitor::Update() -> void
         uint32_t pid = std::stoul(fname);
         std::filesystem::path p = entry.path();
 
+        ProcessStat stat = ReadProcessStat(p / "stat");
+        if (stat.flags & PF_KTHREAD) continue;
+
         std::string name;
         std::ifstream(p / "comm") >> name;
 
@@ -119,8 +124,7 @@ auto TaskMonitor::Update() -> void
             }
         }
 
-        auto [u, s] = ReadProcessJiffies(p / "stat");
-        curr_jiffies[pid] = u + s;
+        curr_jiffies[pid] = stat.user_jiffies + stat.kernel_jiffies;
 
         ProcessInfo info{};
         info.pid = pid;
@@ -159,28 +163,36 @@ auto TaskMonitor::GetProcessInfoByPid(uint32_t pid) -> ProcessInfo
     return process_list_[pid];
 }
 
-auto TaskMonitor::ReadProcessJiffies(const std::filesystem::path& stat_path) -> std::pair<long, long>
+auto TaskMonitor::ReadProcessStat(const std::filesystem::path& stat_path) -> ProcessStat
 {
     std::ifstream file(stat_path);
     if (!file.is_open()) 
-        return {0, 0};
+        return {0, 0, 0};
 
     std::string line;
     if (!std::getline(file, line)) 
-        return {0, 0};
+        return {0, 0, 0};
 
     size_t pos = line.rfind(')');
-    if (pos == std::string::npos) return {0, 0};
+    if (pos == std::string::npos) return {0, 0, 0};
 
     std::istringstream iss(line.substr(pos + 1));
 
     std::string token;
+    // skip to flags (field 9)
+    for (int i = 0; i < 6; ++i) {
+        iss >> token;
+    }
+
+    unsigned long flags = 0;
+    iss >> flags;
+
     // skip to utime (field 14)
-    for (int i = 0; i < 11; ++i) {
+    for (int i = 0; i < 4; ++i) {
         iss >> token;
     }
 
     long utime = 0, stime = 0;
     iss >> utime >> stime;
-    return {utime, stime};
+    return {flags, utime, stime};
 }

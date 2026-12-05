@@ -56,6 +56,14 @@ struct ProcessInfo {
     } cpu;
 };
 
+#ifdef __linux
+struct ProcessStat {
+    unsigned long flags;
+    long user_jiffies;
+    long kernel_jiffies;
+};
+#endif
+
 enum GpuMetric_Type : uint8_t {
     GpuMetric_Unknown = 0,
     GpuMetric_Dedicated_Vram = 1,
@@ -132,7 +140,7 @@ private:
     auto calculateCpuMetricFromCounter(PDH_HCOUNTER counter, CpuMetric_Type type) -> void;
     auto calculateMemoryMetricFromCounter(PDH_HCOUNTER counter) -> void;
 #else
-    auto ReadProcessJiffies(const std::filesystem::path& stat_path) -> std::pair<long, long>;
+    auto ReadProcessStat(const std::filesystem::path& stat_path) -> ProcessStat;
 #endif
     std::unordered_map<uint32_t, ProcessInfo> process_list_;
     std::unordered_map<std::string, uint32_t> process_map_;
