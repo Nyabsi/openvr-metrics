@@ -30,6 +30,7 @@
 
 #include <renderer/VulkanRenderer.h>
 #include <helper/VulkanHelper.h>
+#include <helper/ErrorHelper.h>
 
 #include <overlay/controller/ControllerOverlay.h>
 #include <overlay/dashboard/DashboardOverlay.h>
@@ -60,11 +61,7 @@ static auto UpdateApplicationRefreshRate() -> void
         g_processInformation->SetFrameTime(g_hmd_refresh_rate);
     }
     catch (const std::exception& ex) {
-#ifdef _WIN32
-        char error_message[512] = {};
-        snprintf(error_message, 512, "Failed to update HMD Refresh Rate\nReason: %s\r\n", ex.what());
-        MessageBoxA(NULL, error_message, APP_NAME, MB_OK);
-#endif
+        ErrorHelper::Show(std::format("Failed to update HMD Refresh Rate\nReason: {}", ex.what()));
         if (g_hmd_refresh_rate == 24.0f)
             std::exit(EXIT_FAILURE);
     }
@@ -103,12 +100,7 @@ int main(
         g_vulkanRenderer->Initialize();
     }
     catch (const std::exception& ex) {
-#ifdef _WIN32
-        char error_message[512] = {};
-        snprintf(error_message, 512, "Failed to initialize.\nReason: %s\r\n", ex.what());
-        MessageBoxA(NULL, error_message, APP_NAME, MB_OK);
-#endif
-        printf("%s\n\n", ex.what());
+        ErrorHelper::Show(std::format("Failed to initialize.\nReason: {}", ex.what()));
         return EXIT_FAILURE;
     }
 

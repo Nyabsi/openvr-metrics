@@ -14,6 +14,7 @@
 #include <extension/ImGui/backends/imgui_impl_openvr.h>
 
 #include <config.hpp>
+#include <helper/ErrorHelper.h>
 
 #define OVERLAY_KEY     "steam.overlay.4361360"
 #define OVERLAY_NAME    "Dashboard Overlay"
@@ -48,12 +49,7 @@ DashboardOverlay::DashboardOverlay() : Overlay(OVERLAY_KEY, OVERLAY_NAME, vr::VR
         this->EnableFlag(vr::VROverlayFlags_EnableClickStabilization);
     }
     catch (const std::exception& ex) {
-#ifdef _WIN32
-        char error_message[512] = {};
-        snprintf(error_message, 512, "Failed to initialize the overlay.\nReason: %s\r\n", ex.what());
-        MessageBoxA(NULL, error_message, APP_NAME, MB_OK);
-#endif
-        printf("%s\n\n", ex.what());
+        ErrorHelper::Show(std::format("Failed to initialize the overlay.\nReason: {}", ex.what()));
         std::exit(EXIT_FAILURE);
     }
 

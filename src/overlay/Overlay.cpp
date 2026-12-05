@@ -5,14 +5,11 @@
 
 #include <renderer/VulkanRenderer.h>
 
-#ifdef _WIN32
-#include <windows.h>
-#endif
-
 #include <openvr.h>
 
 #include <imgui.h>
 #include <helper/ImHelper.h>
+#include <helper/ErrorHelper.h>
 
 #include <config.hpp>
 
@@ -27,12 +24,7 @@ Overlay::Overlay(const std::string& appKey, const std::string& name, vr::VROverl
         this->Create(type, overlay_key, name.c_str());
     }
     catch (const std::exception& ex) {
-#ifdef _WIN32
-        char error_message[512] = {};
-        snprintf(error_message, 512, "Failed to create overlay.\nReason: %s\r\n", ex.what());
-        MessageBoxA(NULL, error_message, APP_NAME, MB_OK);
-#endif
-        printf("%s\n\n", ex.what());
+        ErrorHelper::Show(std::format("Failed to create overlay.\nReason: {}", ex.what()));
         std::exit(EXIT_FAILURE);
     }
 

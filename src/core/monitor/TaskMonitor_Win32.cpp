@@ -10,6 +10,7 @@
 #include <thread>
 
 #include <config.hpp>
+#include <helper/ErrorHelper.h>
 
 #ifdef _MSC_VER
 #pragma comment(lib, "pdh.lib")
@@ -79,12 +80,7 @@ auto TaskMonitor::Initialize() -> void
             throw std::runtime_error("Failed to register counter (Processor Time) through PdhAddCounterA");
     }
     catch (std::exception& ex) {
-#ifdef _WIN32
-        char error_message[512] = {};
-        snprintf(error_message, 512, "Failed to initialize PDH, this means you will not be able to get performnce statistics, other systems continue to operate.\n\n%s\r\n", ex.what());
-        MessageBoxA(NULL, error_message, APP_NAME, MB_OK);
-#endif
-        printf("%s\n\n", ex.what());
+        ErrorHelper::Show(std::format("Failed to initialize PDH, this means you will not be able to get performnce statistics, other systems continue to operate.\n\n{}", ex.what()));
         pdh_available_ = false;
     }
 
@@ -128,12 +124,7 @@ auto TaskMonitor::Update() -> void
             throw std::runtime_error("Failed to collect query data through PdhCollectQueryData");
     }
     catch (std::exception& ex) {
-#ifdef _WIN32
-        char error_message[512] = {};
-        snprintf(error_message, 512, "Failed to collect PDH counters.\nReason: %s\r\n", ex.what());
-        MessageBoxA(NULL, error_message, APP_NAME, MB_OK);
-#endif
-        printf("%s\n\n", ex.what());
+        ErrorHelper::Show(std::format("Failed to collect PDH counters.\nReason: {}", ex.what()));
         return;
     }
 
