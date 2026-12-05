@@ -87,6 +87,15 @@ target_link_libraries(metrics_overlay
         nlohmann_json::nlohmann_json
 )
 
+if (WIN32)
+    target_link_libraries(metrics_overlay PRIVATE pdh dxgi)
+endif()
+
+if (MINGW)
+    # Link libstdc++, libgcc and winpthread into the exe, otherwise their DLLs would have to ship with it.
+    target_link_options(metrics_overlay PRIVATE -static)
+endif()
+
 target_compile_options(metrics_overlay PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/W4 /WX>
     $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic -Werror>
@@ -96,28 +105,42 @@ if (ENABLE_VULKAN_VALIDATION)
     add_definitions(-DENABLE_VULKAN_VALIDATION)
 endif()
 
-set(CUSTOM_OUTPUT_DIR "${CMAKE_SOURCE_DIR}/bin")
-
-add_custom_target(metrics_overlay_resources)
-
 if (WIN32)
     set(OPENVR_RUNTIME_BINARY "$<TARGET_FILE:OpenVR::API>")
 else()
     set(OPENVR_RUNTIME_BINARY "${OpenVR_BINARY}")
 endif()
 
-add_custom_command(
-    TARGET metrics_overlay_resources POST_BUILD
-    COMMENT "Copying Resources"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/resources ${CUSTOM_OUTPUT_DIR}
-)
+option(METRICS_COPY_TO_BIN "Copy the executable, its libraries and resources to <source>/bin after building" ON)
 
-add_dependencies(metrics_overlay metrics_overlay_resources)
+if (METRICS_COPY_TO_BIN)
+    set(CUSTOM_OUTPUT_DIR "${CMAKE_SOURCE_DIR}/bin")
 
-add_custom_command(
-    TARGET metrics_overlay POST_BUILD
-    COMMENT "Copying Executable and DLLs"
-    COMMAND ${CMAKE_COMMAND} -E copy -t ${CUSTOM_OUTPUT_DIR} $<TARGET_FILE:metrics_overlay>
-    COMMAND ${CMAKE_COMMAND} -E copy -t ${CUSTOM_OUTPUT_DIR} ${OPENVR_RUNTIME_BINARY}
-    COMMAND_EXPAND_LISTS
+    add_custom_target(metrics_overlay_resources)
+
+    add_custom_command(
+        TARGET metrics_overlay_resources POST_BUILD
+        COMMENT "Copying Resources"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/resources ${CUSTOM_OUTPUT_DIR}
+    )
+
+    add_dependencies(metrics_overlay metrics_overlay_resources)
+
+    add_custom_command(
+        TARGET metrics_overlay POST_BUILD
+        COMMENT "Copying Executable and DLLs"
+        COMMAND ${CMAKE_COMMAND} -E copy -t ${CUSTOM_OUTPUT_DIR} $<TARGET_FILE:metrics_overlay>
+        COMMAND ${CMAKE_COMMAND} -E copy -t ${CUSTOM_OUTPUT_DIR} ${OPENVR_RUNTIME_BINARY}
+        COMMAND_EXPAND_LISTS
+    )
+endif()
+
+install(TARGETS metrics_overlay RUNTIME DESTINATION .)
+install(FILES ${OPENVR_RUNTIME_BINARY} DESTINATION .)
+install(FILES
+        "resources/LICENSE.txt"
+        "resources/icon.png"
+        "resources/manifest.vrmanifest"
+        "resources/thirdparty.txt"
+    DESTINATION .
 )
