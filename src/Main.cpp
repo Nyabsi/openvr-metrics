@@ -70,7 +70,7 @@ static auto UpdateApplicationRefreshRate() -> void
 int main(
     [[maybe_unused]] int argc, 
     [[maybe_unused]] char** argv
-) {
+) try {
 #ifdef _WIN32
     ShowWindow(GetConsoleWindow(), SW_HIDE);
 #endif
@@ -193,4 +193,12 @@ int main(
     SDL_Quit();
 
     return 0;
+}
+catch (const std::exception& ex) {
+    ErrorHelper::Show(std::format("An unexpected error occurred.\nReason: {}", ex.what()));
+    return EXIT_FAILURE;
+}
+catch (...) {
+    ErrorHelper::Show("An unexpected error occurred.");
+    return EXIT_FAILURE;
 }

@@ -20,6 +20,9 @@ inline auto OpenVRInit(vr::EVRApplicationType type) -> void
 
     if (result == vr::VRInitError_Init_HmdNotFound)
         throw std::runtime_error(std::format("SteamVR was running but headset was not found."));
+
+    if (result != vr::VRInitError_None)
+        throw std::runtime_error(std::format("Failed to connect to SteamVR: {}", vr::VR_GetVRInitErrorAsEnglishDescription(result)));
 }
 
 inline auto OpenVRManifestInstalled(const char* appKey) -> bool

@@ -2,21 +2,21 @@
 
 #include <vector>
 #include <sstream>
+#include <format>
+#include <stdexcept>
 
 #include <vulkan/vulkan.h>
 #include <openvr.h>
 
-#ifdef _WIN32
-#include <windows.h> // MessageBoxA
-#endif
-
 #include <config.hpp>
 
-#define VK_VALIDATE_RESULT(e)                                  \
-    if (e != VK_SUCCESS)                                       \
-        fprintf(stderr, "[Vulkan] Error: VkResult = %d\n", e); \
-    if (e > 0)                                                 \
-        assert(e);                                             \
+#define VK_VALIDATE_RESULT(e)                                                                                  \
+    do {                                                                                                       \
+        if (e != VK_SUCCESS)                                                                                   \
+            fprintf(stderr, "[Vulkan] Error: VkResult = %d\n", e);                                             \
+        if (e < 0)                                                                                             \
+            throw std::runtime_error(std::format("A Vulkan call failed (VkResult {})", static_cast<int>(e)));  \
+    } while (0)
 
 static auto IsVulkanInstanceExtensionAvailable(std::string extension) -> bool 
 {
@@ -37,7 +37,7 @@ static auto IsVulkanInstanceExtensionAvailable(std::string extension) -> bool
         vkEnumerateInstanceExtensionProperties(nullptr, &extension_properties_count, extension_properties.data());
     }
     else {
-        std::exit(EXIT_FAILURE);
+        throw std::runtime_error("Vulkan reported no instance extensions, make sure your graphics drivers are installed and up to date.");
     }
 
     return IsExtensionAvailable(extension_properties, extension);
@@ -62,7 +62,7 @@ inline auto IsVulkanDeviceExtensionAvailable(const VkPhysicalDevice& physical_de
         vkEnumerateDeviceExtensionProperties(physical_device, nullptr, &extension_properties_count, extension_properties.data());
     }
     else {
-        std::exit(EXIT_FAILURE);
+        throw std::runtime_error("Vulkan reported no device extensions, make sure your graphics drivers are installed and up to date.");
     }
 
     return IsExtensionAvailable(extension_properties, extension);
@@ -74,7 +74,7 @@ inline auto GetVulkanInstanceExtensionsRequiredByOpenVR() -> std::vector<std::st
 
     if (!vr::VRCompositor())
     {
-        std::exit(EXIT_FAILURE);
+        throw std::runtime_error("The SteamVR compositor is not available.");
     }
 
     uint32_t buffer_len = vr::VRCompositor()->GetVulkanInstanceExtensionsRequired(nullptr, 0);
@@ -90,17 +90,11 @@ inline auto GetVulkanInstanceExtensionsRequiredByOpenVR() -> std::vector<std::st
             if (IsVulkanInstanceExtensionAvailable(token)) {
                 result.push_back(token);
             } else {
-#ifdef _WIN32
-                char error_message[512] = {};
-                snprintf(error_message, 512, "ERROR! %s instance extension asked by OpenVR was NOT available.\n", token.c_str());
-                MessageBoxA(NULL, error_message, APP_NAME, MB_OK);
-#endif
-                printf("ERROR! %s instance extension asked by OpenVR was NOT available.\n", token.c_str());
-                std::exit(EXIT_FAILURE);
+                throw std::runtime_error(std::format("{} instance extension asked by OpenVR was NOT available.", token));
             }
         }
     } else {
-        std::exit(EXIT_FAILURE);
+        throw std::runtime_error("SteamVR did not report the Vulkan instance extensions it requires.");
     }
 
     return result;
@@ -111,7 +105,7 @@ inline auto GetVulkanDeviceExtensionsRequiredByOpenVR(const VkPhysicalDevice& de
     std::vector<std::string> result{};
 
     if (!vr::VRCompositor()) {
-        std::exit(EXIT_FAILURE);
+        throw std::runtime_error("The SteamVR compositor is not available.");
     }
 
     uint32_t buffer_len = vr::VRCompositor()->GetVulkanDeviceExtensionsRequired(device, nullptr, 0);
@@ -126,17 +120,11 @@ inline auto GetVulkanDeviceExtensionsRequiredByOpenVR(const VkPhysicalDevice& de
             if (IsVulkanDeviceExtensionAvailable(device, token.data())) {
                 result.push_back(token);
             } else {
-#ifdef _WIN32
-                char error_message[512] = {};
-                snprintf(error_message, 512, "ERROR! %s device extension asked by OpenVR was NOT available\n", token.c_str());
-                MessageBoxA(NULL, error_message, APP_NAME, MB_OK);
-#endif
-                printf("ERROR! %s device extension asked by OpenVR was NOT available\n", token.c_str());
-                std::exit(EXIT_FAILURE);
+                throw std::runtime_error(std::format("{} device extension asked by OpenVR was NOT available.", token));
             }
         }
     } else {
-        std::exit(EXIT_FAILURE);
+        throw std::runtime_error("SteamVR did not report the Vulkan device extensions it requires.");
     }
 
     return result;

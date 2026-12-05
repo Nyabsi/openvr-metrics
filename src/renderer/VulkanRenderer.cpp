@@ -98,9 +98,8 @@ auto VulkanRenderer::Initialize()  -> void
     vk_result = vkEnumeratePhysicalDevices(vulkan_instance_, &device_count, nullptr);
     VK_VALIDATE_RESULT(vk_result);
 
-    // TODO: describe this error better to the user.
     if (device_count == 0)
-        std::exit(EXIT_FAILURE);
+        throw std::runtime_error("No Vulkan capable graphics card was found, make sure your graphics drivers are installed and up to date.");
 
     device_list_.resize(device_count);
     vk_result = vkEnumeratePhysicalDevices(vulkan_instance_, &device_count, device_list_.data());
