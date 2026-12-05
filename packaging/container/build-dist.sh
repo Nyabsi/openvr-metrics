@@ -58,6 +58,29 @@ build_target() {
     } > "$DIST_DIR/build-info/$target.txt"
 }
 
+version_of() {
+    sed -n 's/^version=//p' "$DIST_DIR/build-info/$1.txt" 2> /dev/null
+}
+
+bundle_linux() {
+    local out=$DIST_DIR/linux version
+    rm -rf "$out" "$DIST_DIR/build-info/linux.txt"
+
+    version=$(version_of linux-x86_64)
+    if [[ -z $version || $version != "$(version_of linux-arm64)" ]]; then
+        echo "==> [linux] not bundled, linux-x86_64 and linux-arm64 must be built from the same version"
+        return
+    fi
+
+    echo "==> [linux] bundle"
+    cp -a "$DIST_DIR/linux-x86_64" "$out"
+    mkdir "$out/x86_64" "$out/aarch64"
+    mv "$out/metrics_overlay" "$out/libopenvr_api.so" "$out/x86_64/"
+    cp -a "$DIST_DIR/linux-arm64/metrics_overlay" "$DIST_DIR/linux-arm64/libopenvr_api.so" "$out/aarch64/"
+    install -m 0755 "$SRC_DIR/packaging/steam/launch.sh" "$out/metrics_overlay"
+    echo "version=$version" > "$DIST_DIR/build-info/linux.txt"
+}
+
 targets=("$@")
 if [[ ${#targets[@]} -eq 0 ]]; then
     targets=("${ALL_TARGETS[@]}")
@@ -72,6 +95,8 @@ mkdir -p "$BUILD_DIR" "$DIST_DIR"
 for target in "${targets[@]}"; do
     build_target "$target"
 done
+
+bundle_linux
 
 echo
 echo "==> done"

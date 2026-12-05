@@ -47,13 +47,12 @@ source "$repo/packaging/steam/depots.conf"
 
 declare -A depots=(
     [windows-x64]=$DEPOT_WINDOWS_X64
-    [linux-x86_64]=$DEPOT_LINUX_X86_64
-    [linux-arm64]=$DEPOT_LINUX_ARM64
+    [linux]=$DEPOT_LINUX
 )
 
 depot_entries=""
 declare -A seen=() versions=()
-for target in windows-x64 linux-x86_64 linux-arm64; do
+for target in windows-x64 linux; do
     depot=${depots[$target]}
     if [[ -z $depot ]]; then
         echo "skipping $target: no depot ID configured"
@@ -63,7 +62,7 @@ for target in windows-x64 linux-x86_64 linux-arm64; do
     [[ -z ${seen[$depot]:-} ]] || die "depot $depot is assigned to both ${seen[$depot]} and $target"
     seen[$depot]=$target
     [[ -n $(ls -A "$dist_dir/$target" 2> /dev/null) ]] \
-        || die "$dist_dir/$target is missing or empty, run packaging/build.sh $target first"
+        || die "$dist_dir/$target is missing or empty, run packaging/build.sh first"
 
     version=$(sed -n 's/^version=//p' "$dist_dir/build-info/$target.txt" 2> /dev/null || true)
     version=${version:-unknown}
