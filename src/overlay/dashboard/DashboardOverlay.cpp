@@ -30,6 +30,7 @@ struct CachedProcessRow
 
 static std::vector<CachedProcessRow> g_cached_rows;
 static bool g_rows_dirty = true;
+static bool g_was_visible = false;
 static ImGuiTableSortSpecs g_cached_sort = {};
 static std::chrono::steady_clock::time_point g_last_update;
 
@@ -236,13 +237,20 @@ auto DashboardOverlay::Update() -> void
 {
     Overlay::Update();
 
-    if (!this->IsVisible())
+    if (!this->IsVisible()) {
+        g_was_visible = false;
         return;
+    }
 
-    constexpr auto UPDATE_INTERVAL = std::chrono::milliseconds(500);
+    if (!g_was_visible) {
+        settings_.Load();
+        g_was_visible = true;
+    }
+
+    auto update_interval = std::chrono::duration<float>(settings_.StatsUpdateInterval());
     auto now = std::chrono::steady_clock::now();
 
-    if (now - g_last_update > UPDATE_INTERVAL)
+    if (now - g_last_update > update_interval)
     {
         task_monitor_.Update();
         g_rows_dirty = true;

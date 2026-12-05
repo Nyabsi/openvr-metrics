@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <fstream>
 
 #include <helper/SettingsHelper.h>
@@ -18,6 +19,7 @@ Settings::Settings()
 	color_temp_ = 8500.0f;
 	color_brightness_ = 100.0f;
     color_mask_ = { 0.0f, 0.0f, 0.0f };
+    stats_update_interval_ = 1.0f;
 }
 
 static auto SettingsPath() -> std::string
@@ -49,6 +51,7 @@ auto Settings::Load() -> void
         color_temp_ = static_cast<float>(j.value("color_temperature", 8500.0f));
         color_brightness_ = static_cast<float>(j.value("color_brightness", 100.0f));
         color_mask_ = SettingsHelper::DecodeColorMask(j.value("color_mask", std::string("0,0,0")));
+        stats_update_interval_ = std::clamp(static_cast<float>(j.value("stats_update_interval", 1.0f)), 0.5f, 10.0f);
     }
     catch (const std::exception& ex) {
         ErrorHelper::Show(std::format("Failed to read the settings, the defaults are used instead.\nReason: {}", ex.what()));
@@ -69,6 +72,7 @@ auto Settings::Save() -> void
         j["color_temperature"] = color_temp_;
         j["color_brightness"] = color_brightness_;
         j["color_mask"] = SettingsHelper::EncodeColorMask(color_mask_);
+        j["stats_update_interval"] = stats_update_interval_;
 
         const std::string path = SettingsPath();
         std::ofstream file(path);

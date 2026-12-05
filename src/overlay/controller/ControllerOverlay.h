@@ -102,6 +102,7 @@ private:
     float overlay_scale_;
     int handedness_;
     int position_;
+    float stats_update_interval_;
     bool ss_scaling_enabled_;
     float ss_scale_;
 

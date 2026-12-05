@@ -39,6 +39,7 @@ ControllerOverlay::ControllerOverlay() : Overlay(OVERLAY_KEY, OVERLAY_NAME, vr::
     overlay_scale_ = {};
     handedness_ = {};
     position_ = {};
+    stats_update_interval_ = {};
     ss_scaling_enabled_ = false;
     ss_scale_ = {};
     total_dropped_frames_ = {};
@@ -90,6 +91,7 @@ ControllerOverlay::ControllerOverlay() : Overlay(OVERLAY_KEY, OVERLAY_NAME, vr::
     overlay_scale_ = settings_.OverlayScale();
     handedness_ = settings_.Handedness();
     position_ = settings_.Position();
+    stats_update_interval_ = settings_.StatsUpdateInterval();
     ss_scaling_enabled_ = settings_.SsScalingEnabled();
     color_temperature_ = settings_.PostProcessingEnabled();
     color_temp_ = settings_.ColorTemperature();
@@ -519,6 +521,33 @@ auto ControllerOverlay::Render() -> bool
                                 this->UpdateDeviceTransform();
                                 selected_position = i;
 								settings_.SetPosition(position_);
+                            }
+                        }
+                        ImGui::EndCombo();
+                    }
+
+                    const float update_intervals[] = { 0.5f, 1.0f, 2.0f, 5.0f };
+                    const char* update_interval_names[] = { "0.5 seconds", "1 second", "2 seconds", "5 seconds" };
+
+                    int selected_update_interval = 1;
+                    for (int i = 0; i < IM_ARRAYSIZE(update_intervals); i++) {
+                        if (update_intervals[i] == stats_update_interval_)
+                            selected_update_interval = i;
+                    }
+
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0);
+                    ImGui::Text("Refresh every");
+                    ImGui::TableSetColumnIndex(1);
+                    ImGui::SameLine();
+
+                    if (ImGui::BeginCombo("##update_interval", update_interval_names[selected_update_interval])) {
+                        for (int i = 0; i < IM_ARRAYSIZE(update_intervals); i++) {
+                            bool is_selected = (selected_update_interval == i);
+                            if (ImGui::Selectable(update_interval_names[i], is_selected)) {
+                                this->TriggerLaserMouseHapticVibration(0.005f, 150.0f, 1.0f);
+                                stats_update_interval_ = update_intervals[i];
+                                settings_.SetStatsUpdateInterval(stats_update_interval_);
                             }
                         }
                         ImGui::EndCombo();
@@ -1177,7 +1206,7 @@ auto ControllerOverlay::Update() -> void
     }
 
     static double last_time = 0.0;
-    if (ImGui::GetTime() - last_time >= 1.0f && this->IsVisible()) {
+    if (ImGui::GetTime() - last_time >= stats_update_interval_ && this->IsVisible()) {
         task_monitor_.Update();
         last_time = ImGui::GetTime();
     }

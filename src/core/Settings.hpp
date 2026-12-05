@@ -17,6 +17,7 @@ public:
 	[[nodiscard]] auto ColorTemperature() const -> float { return color_temp_; }
 	[[nodiscard]] auto ColorBrightness() const -> float { return color_brightness_; }
 	[[nodiscard]] auto ColorMask() const -> std::array<float, 3> { return color_mask_; }
+	[[nodiscard]] auto StatsUpdateInterval() const -> float { return stats_update_interval_; }
 
 	auto Load() -> void;
 
@@ -64,6 +65,11 @@ public:
 		color_mask_ = mask;
 		Save();
 	}
+
+	auto SetStatsUpdateInterval(float interval) -> void {
+		stats_update_interval_ = interval;
+		Save();
+	}
 private:
 	auto Save() -> void;
 
@@ -76,4 +82,5 @@ private:
 	float color_temp_;
 	float color_brightness_;
 	std::array<float, 3> color_mask_;
+	float stats_update_interval_;
 };
