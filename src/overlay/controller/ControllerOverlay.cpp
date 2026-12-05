@@ -1177,7 +1177,7 @@ auto ControllerOverlay::Update() -> void
     }
 
     static double last_time = 0.0;
-    if (ImGui::GetTime() - last_time >= 1.0f) {
+    if (ImGui::GetTime() - last_time >= 1.0f && this->IsVisible()) {
         task_monitor_.Update();
         last_time = ImGui::GetTime();
     }

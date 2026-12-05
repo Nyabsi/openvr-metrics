@@ -67,6 +67,9 @@ auto DashboardOverlay::Render()-> bool
     if (!Overlay::Render())
         return false;
 
+    if (!this->IsVisible())
+        return false;
+
     ImGui_ImplVulkan_NewFrame();
     ImGui_ImplOpenVR_NewFrame();
     ImGui::NewFrame();
@@ -232,6 +235,9 @@ auto DashboardOverlay::Render()-> bool
 auto DashboardOverlay::Update() -> void
 {
     Overlay::Update();
+
+    if (!this->IsVisible())
+        return;
 
     constexpr auto UPDATE_INTERVAL = std::chrono::milliseconds(500);
     auto now = std::chrono::steady_clock::now();
